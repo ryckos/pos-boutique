@@ -23,6 +23,7 @@ import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { journaliser } from '../../core/audit'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerMontant } from '../../core/bornes'
 import { sessionOuverte } from './service-session'
 
 interface SessionEnBase {
@@ -223,6 +224,7 @@ export function cloturerSession(db: Db, u: UtilisateurConnecte, requete: Requete
   if (!Number.isInteger(montantCompte) || montantCompte < 0) {
     throw new ErreurMetier('Espèces comptées invalides : saisissez un montant en francs, sans virgule.')
   }
+  plafonnerMontant(montantCompte, 'Espèces comptées')
   const commentaire = requete.commentaire?.trim() || null
   const sessionId = sessionVisee(db, u, requete.sessionId)
 

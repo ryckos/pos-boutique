@@ -13,6 +13,7 @@ import { formaterFCFA } from '@shared/format'
 import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerMontant } from '../../core/bornes'
 import { journaliser } from '../../core/audit'
 
 const RECHERCHE_MAX = 50
@@ -62,6 +63,7 @@ function valider(
   if (!Number.isInteger(plafond) || plafond < 0) {
     throw new ErreurMetier('Le plafond de crédit est un montant entier en FCFA, 0 pour aucun crédit')
   }
+  plafonnerMontant(plafond, 'Plafond de crédit')
   const telephone = facultatif(s.telephone)
   if (telephone !== null && chiffres(telephone).length < 8) {
     throw new ErreurMetier('Le numéro de téléphone est incomplet : 8 chiffres au moins')

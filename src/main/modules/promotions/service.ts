@@ -18,6 +18,7 @@ import { formaterFCFA } from '@shared/format'
 import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerPrix } from '../../core/bornes'
 import { journaliser } from '../../core/audit'
 
 const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/
@@ -162,6 +163,7 @@ function controler(db: Db, s: SaisiePromotion, ancienne?: LignePromotion): Saisi
   if (s.type === 'remise_pourcent' && s.valeur > 99) {
     throw new ErreurMetier('Un pourcentage de remise va de 1 à 99.')
   }
+  plafonnerPrix(s.valeur, 'Valeur de la promotion')
   const produitId = s.produitId ?? null
   const categorieId = s.categorieId ?? null
   if ((produitId === null) === (categorieId === null)) {

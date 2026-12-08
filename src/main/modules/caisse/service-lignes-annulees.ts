@@ -11,6 +11,7 @@ import type { Db } from '../../db/connexion'
 import { avecTransaction, une } from '../../db/requetes'
 import { journaliser } from '../../core/audit'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerQuantite } from '../../core/bornes'
 
 export function journaliserLignesAnnulees(
   db: Db,
@@ -22,6 +23,7 @@ export function journaliserLignesAnnulees(
   avecTransaction(db, () => {
     for (const { conditionnementId, quantite } of lignes) {
       if (!Number.isInteger(quantite) || quantite < 1) throw new ErreurMetier('Quantité de ligne invalide.')
+      plafonnerQuantite(quantite, 'Quantité de ligne')
       // Sans filtre « actif » : un article désactivé entre-temps doit quand même être tracé.
       const c = une<{ designation: string; prixVente: number }>(
         db,
