@@ -14,6 +14,7 @@ import {
   sauvegarderEnFile
 } from './modules/sauvegardes/automatique'
 import { appliquerRestauration, journaliserRestauration } from './modules/sauvegardes/restauration'
+import { cheminJournal, configurerJournal, noterAuJournal, viderJournal } from './core/journal'
 
 // POS_SIMULER_PROD=1 : se comporter comme l'application installée (pas de données de démo,
 // assistant de premier démarrage), pour tester en développement. À utiliser avec POS_DB.
@@ -33,6 +34,11 @@ app.whenReady().then(async () => {
   // POS_DB permet de pointer une autre base en développement (ex : POS_DB=C:\temp\test.db).
   const cheminBase = process.env['POS_DB'] ?? join(app.getPath('userData'), 'boutique.db')
   configurerSauvegardes(cheminBase)
+  // Erreurs gardées dans journal.log, à côté de la base (B-C1, DEPLOIEMENT § 7.4).
+  configurerJournal(cheminJournal(cheminBase))
+  process.on('uncaughtException', (e) => noterAuJournal('ERREUR', 'Erreur non rattrapée', e))
+  process.on('unhandledRejection', (e) => noterAuJournal('ERREUR', 'Promesse rejetée non rattrapée', e))
+  app.on('will-quit', viderJournal)
 
   try {
     // Restauration demandée avant le redémarrage : la base est remplacée avant d'être ouverte.
@@ -49,6 +55,8 @@ app.whenReady().then(async () => {
     if (restauree) journaliserRestauration(db, cheminBase, restauree)
     if (modeDev && semerDonneesDemo(db)) console.log('[BASE] Données de démonstration créées')
   } catch (e) {
+    noterAuJournal('ERREUR', 'Démarrage impossible : base de données', e)
+    viderJournal()
     dialog.showErrorBox('Démarrage impossible', `La base de données n'a pas pu être préparée.\n\n${String(e)}`)
     app.quit()
     return
