@@ -37,6 +37,7 @@ import { enregistrerMouvement, stockProduit } from '../../core/mouvements'
 import { prochainNumero } from '../../core/numerotation'
 import { journaliser } from '../../core/audit'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerMontant, plafonnerQuantite } from '../../core/bornes'
 import { verifierCodeCompte } from '../auth/service'
 import { lireParametres } from '../parametres/service'
 import { allouerFefo } from '../stock/fefo'
@@ -115,6 +116,7 @@ export function preparerLignes(db: Db, lignes: RequeteVente['lignes']): LignePre
       throw new ErreurMetier('Quantité invalide sur une ligne : saisissez un nombre entier d’au moins 1.')
     }
     const c = lireConditionnement(db, conditionnementId)
+    plafonnerQuantite(quantite, `Quantité de « ${c.designation} »`)
     if (!estMontant(remise)) {
       throw new ErreurMetier(
         `Remise invalide sur « ${c.designation} » : saisissez un montant en francs, sans virgule.`
@@ -191,6 +193,7 @@ export function autoriserRemise(db: Db, caissierId: number, demande: RequeteAcco
   if (!Number.isInteger(demande.montant) || demande.montant < 1) {
     throw new ErreurMetier('Montant de remise invalide : saisissez un montant en francs, sans virgule.')
   }
+  plafonnerMontant(demande.montant, 'Montant de remise')
   if (!Number.isInteger(demande.utilisateurId) || !estGerant(roleDe(db, demande.utilisateurId))) {
     throw new ErreurMetier('Seul un gérant peut autoriser cette remise : choisissez un compte de gérant.')
   }
@@ -244,6 +247,7 @@ function controlerPaiements(
         `Montant ${MODES[p.mode]} invalide : saisissez un montant en francs, sans virgule.`
       )
     }
+    plafonnerMontant(p.montant, `Montant ${MODES[p.mode]}`)
     if (MOBILE_MONEY.includes(p.mode) && !p.reference?.trim()) {
       throw new ErreurMetier(`Saisissez la référence de la transaction ${MODES[p.mode]}.`)
     }
@@ -264,6 +268,7 @@ function controlerPaiements(
   if (!estMontant(montantRecu)) {
     throw new ErreurMetier('Montant reçu invalide : saisissez un montant en francs, sans virgule.')
   }
+  plafonnerMontant(montantRecu, 'Montant reçu')
   if (montantRecu < especes) {
     throw new ErreurMetier(`Espèces reçues insuffisantes : il manque ${formaterFCFA(especes - montantRecu)}.`)
   }

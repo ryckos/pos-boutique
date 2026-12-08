@@ -17,6 +17,7 @@ import { UNITES_FRACTIONNAIRES } from '@shared/achats'
 import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerPrix, plafonnerQuantite } from '../../core/bornes'
 import { journaliser } from '../../core/audit'
 import { prochainNumero } from '../../core/numerotation'
 
@@ -177,6 +178,8 @@ function verifierSaisie(db: Db, s: SaisieCommande): LignePrete[] {
     if (l.prix !== null && (!Number.isInteger(l.prix) || l.prix <= 0)) {
       throw new ErreurMetier(`${nom} : le prix prévu est un montant en francs, sans virgule, ou laissez-le vide`)
     }
+    plafonnerQuantite(l.quantite, `${nom}, quantité commandée`)
+    if (l.prix !== null) plafonnerPrix(l.prix, `${nom}, prix prévu`)
     return { produitId: a.produitId, conditionnementId: l.conditionnementId, quantite: l.quantite, prix: l.prix ?? 0 }
   })
 }

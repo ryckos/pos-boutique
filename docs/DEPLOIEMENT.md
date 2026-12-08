@@ -343,6 +343,16 @@ pas.
    `boutique.db`.
 5. Lancer l'application et vérifier comme au § 6.3, étape 7.
 
+### 7.4 Journal de l'application (`journal.log`, depuis la 1.0.0-rc.4)
+
+Quand l'écran affiche « Erreur interne — consultez le journal de l'application », le détail est
+écrit dans `journal.log`, **dans le dossier de données**, à côté de `boutique.db`
+(`%APPDATA%\<dossier>\journal.log`) : date, heure, canal et cause. Au-delà d'environ 1 Mo, le fichier
+devient `journal.1.log` (l'ancien est remplacé). Une ligne `ALERTE Valeur hors limites en base`
+signale un prix ou une quantité absurde déjà enregistré (REGLES_METIER § 1.5) : le retrouver dans la
+liste des produits et le corriger dans sa fiche. Copier ces deux fichiers sur la clé pour les
+transmettre au développeur ; ils ne contiennent ni code d'accès ni donnée de paiement.
+
 ---
 
 ## 8. Sauvegardes et reprise après panne

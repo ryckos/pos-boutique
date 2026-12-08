@@ -16,6 +16,7 @@ import type { UtilisateurConnecte } from '@shared/types'
 import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerMontant } from '../../core/bornes'
 import { journaliser } from '../../core/audit'
 import { prochainNumero } from '../../core/numerotation'
 import { sessionsOuvertes } from '../caisse/service-cloture'
@@ -150,6 +151,7 @@ export function enregistrerDepense(db: Db, u: UtilisateurConnecte, s: SaisieDepe
   if (!Number.isInteger(s.montant) || s.montant <= 0) {
     throw new ErreurMetier('Le montant est un nombre de francs, sans virgule, supérieur à zéro')
   }
+  plafonnerMontant(s.montant, 'Montant de la dépense')
   if (!SOURCES.includes(s.source)) throw new ErreurMetier('Indiquez d’où vient l’argent')
   // La caissière ne dépense que l'argent de son tiroir : le reste regarde le gérant.
   if (u.role === 'caissier' && s.source !== 'caisse') {

@@ -9,6 +9,7 @@ import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { journaliser } from '../../core/audit'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerMontant } from '../../core/bornes'
 
 /**
  * Avec `utilisateurId` : la session ouverte de ce caissier, ou null (il en a au plus une).
@@ -34,6 +35,7 @@ export function ouvrirSession(db: Db, utilisateurId: number, fondOuverture: numb
   if (!Number.isInteger(fondOuverture) || fondOuverture < 0) {
     throw new ErreurMetier('Fond de caisse invalide : saisissez un montant en francs, sans virgule.')
   }
+  plafonnerMontant(fondOuverture, 'Fond de caisse')
   return avecTransaction(db, () => {
     if (sessionOuverte(db, utilisateurId)) {
       throw new ErreurMetier('Votre caisse est déjà ouverte : continuez à vendre sur cette session.')

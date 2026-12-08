@@ -18,6 +18,7 @@ import { UNITES_FRACTIONNAIRES, convertirLigne, nouveauCump } from '@shared/acha
 import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerPrix, plafonnerQuantite } from '../../core/bornes'
 import { enregistrerMouvement, stockProduit } from '../../core/mouvements'
 import { prochainNumero } from '../../core/numerotation'
 import { majStatutApresReception, verifierCommandeALivrer } from './commandes'
@@ -155,6 +156,8 @@ function verifierLigne(db: Db, s: SaisieLigneReception, rang: number): LignePret
       `${nom} : le prix d’achat est un montant en francs, sans virgule, supérieur à zéro`
     )
   }
+  plafonnerQuantite(s.quantite, `${nom}, quantité reçue`)
+  plafonnerPrix(s.prix, `${nom}, prix d’achat`)
 
   let numeroLot: string | null = null
   let datePeremption: string | null = null

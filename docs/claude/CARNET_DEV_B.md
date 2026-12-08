@@ -18,6 +18,54 @@ Format d'une entrée :
 
 ---
 
+## 2026-12-08 — b/correctif-saisie-prix — B-C1 : prix et quantités absurdes saisis à la douchette
+**Fait** (demande de Dev A du 28/11, PR #97 ; choix validés par Dev B le 08/12 ; une seule PR, en urgence) :
+- Cause : clavier du terminal en anglais depuis la rc.3, la douchette envoie de vrais chiffres ; un scan
+  dans le champ Prix donnait `3438931000597` ou `2000` + EAN = `20006925135044916`. `Number.isInteger`
+  l'acceptait (aucun plafond) ; au-delà de 2^53, `node:sqlite` lève `ERR_OUT_OF_RANGE` et
+  `listeProduits` tombait en entier.
+- **Plafonds** `src/shared/bornes.ts` (`PRIX_MAX` 10 000 000 F, `MONTANT_MAX` 100 000 000 F,
+  `QUANTITE_MAX` 1 000 000) + `core/bornes.ts` (`plafonnerPrix|Montant|Quantite`, après le contrôle
+  habituel) dans tous les services : catalogue, import, stock initial, commandes, réceptions, sorties,
+  inventaires, dépenses, règlements et avoirs fournisseur ; **et ceux de Dev A** (accord de Dev B) :
+  session, clôture, mouvements de caisse, vente (quantités, paiements, montant reçu, remise accordée),
+  lignes annulées, clients (plafond), avoirs, recouvrement, promotions (valeur).
+- **Lecture robuste** `db/requetes.ts` : sur `ERR_OUT_OF_RANGE`, relecture en `setReadBigInts` convertie
+  en nombres approchés + alerte au journal. Les autres erreurs ne sont pas masquées.
+- **`journal.log`** `core/journal.ts` : à côté de la base, écriture différée (`setImmediate`, jamais dans
+  une transaction), rotation à 1 Mo en `journal.1.log` ; branché dans `gerer.ts` et `main/index.ts`
+  (démarrage raté, `uncaughtException`, `unhandledRejection`).
+- **Écran** `lib/rafale.ts` installé dans `main.tsx` : champ de nombre sans `data-scan`, 4 touches à
+  < 35 ms = rafale → valeur d'avant remise, suite + Entrée avalées, bulle `setCustomValidity`.
+- Docs : `REGLES_METIER` § 1.5, `UI_UX` § 4.3, `DEPLOIEMENT` § 7.4 (+ `.docx`), `ETAT_AVANCEMENT`.
+  Réparation du 28/11 (ids 200 et 205) absente du journal d'audit : notée au § 1.5, pas de migration.
+- 13 tests (`tests/bornes.test.ts`) ; `npm run verifier` : **930 tests verts**, typecheck OK. Un premier
+  passage a montré 4 échecs non reproduits ensuite (deux passages verts) : sans doute un délai dépassé
+  pendant que Prettier tournait en parallèle. Aucune migration, aucun contrat modifié.
+
+**En cours** : PR `b/correctif-saisie-prix` → `test` à ouvrir par Dev B :
+https://github.com/ryckos/pos-boutique/compare/test...b/correctif-saisie-prix?expand=1
+**Dev A construit la rc.4** après la fusion (décision de Dev B). Test à la main par Dev B (scénario de la
+session : scan dans Prix de « Nouveau produit », réception, fond de caisse) pas confirmé à la clôture.
+
+**Prochaine étape** :
+1. Après la fusion : B-C1 → ✅ et rendez-vous B-C1 → ✅ dans `ETAT_AVANCEMENT.md` (n° de PR), ligne au
+   journal des fusions ; supprimer `b/correctif-saisie-prix`, `b/kiosque`, `b/correctif-scan` (local et
+   GitHub, accord de Dev B).
+2. Chez la cliente, après la rc.4 : scanner dans un champ de prix → refus ; regarder `journal.log`.
+3. Bouton « Promo −20 % » de `PagePeremptions.tsx` → `/promotions?produit=…&pourcent=20&fin=…` (demande
+   de Dev A, petite PR).
+4. B16 : essai de restauration sur le terminal ; B-P5 : suite de la livraison.
+
+**Questions ouvertes** : D-A1, D-A3, D-A4 (Drive ?), D-A5, D-A6 en attente.
+
+**Contrats** : aucun canal modifié. **Pour Dev A** : ses services de caisse, clients et promotions appellent
+désormais `plafonnerPrix|Montant|Quantite` (`core/bornes.ts`) ; toute nouvelle saisie d'un nombre doit faire
+de même (REGLES_METIER § 1.5). `requetes.ts`, `gerer.ts`, `index.ts`, `main.tsx` (zone partagée) modifiés ;
+`noterAuJournal(niveau, message, erreur)` disponible pour ses propres erreurs techniques.
+
+---
+
 ## 2026-11-02 — b/correctif-scan — correctif urgent du scan à la caisse, version 1.0.0-rc.3
 **Fait** :
 - **PR #95 fusionnée** (`b/kiosque`, B-P5 et rc.2) : ligne au journal des fusions ; B-P5 reste 🔄.

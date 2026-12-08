@@ -8,6 +8,7 @@ import type { AvoirFournisseur, SaisieAvoirRecu } from '@shared/ipc/fournisseurs
 import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerMontant } from '../../core/bornes'
 import { journaliser } from '../../core/audit'
 
 const DATE_ISO = /^\d{4}-\d{2}-\d{2}$/
@@ -67,6 +68,7 @@ export function noterAvoirRecu(db: Db, utilisateurId: number, s: SaisieAvoirRecu
   if (!Number.isInteger(s.montant) || s.montant <= 0) {
     throw new ErreurMetier('Le montant est un nombre de francs, sans virgule, supérieur à zéro')
   }
+  plafonnerMontant(s.montant, 'Montant de l’avoir')
   avecTransaction(db, () => {
     const r = lireRetour(db, s.id)
     if (!r.actif) throw new ErreurMetier(`« ${r.fournisseur} » est désactivé`)

@@ -33,6 +33,7 @@ import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { journaliser } from '../../core/audit'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerMontant } from '../../core/bornes'
 import { rapportSession, sessionsOuvertes } from './service-cloture'
 import { sessionOuverte } from './service-session'
 
@@ -102,6 +103,7 @@ function exigerMontant(montant: number): void {
   if (!Number.isInteger(montant) || montant <= 0) {
     throw new ErreurMetier('Montant invalide : saisissez un montant en francs, sans virgule.')
   }
+  plafonnerMontant(montant, 'Montant')
 }
 
 /** Écrit un mouvement de caisse dans la session (ouverte) indiquée. Voir l'en-tête pour Dev B. */

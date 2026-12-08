@@ -11,6 +11,7 @@ import { formaterFCFA } from '@shared/format'
 import type { Db } from '../../db/connexion'
 import { executer, toutes, une } from '../../db/requetes'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerMontant } from '../../core/bornes'
 import { prochainNumero } from '../../core/numerotation'
 
 /** Solde total des avoirs d'un client, FCFA. */
@@ -51,6 +52,7 @@ export function creerAvoir(
   if (!Number.isInteger(p.montant) || p.montant <= 0) {
     throw new ErreurMetier('Le montant d’un avoir est un nombre entier de francs, supérieur à 0.')
   }
+  plafonnerMontant(p.montant, 'Montant de l’avoir')
   const client = clientActif(db, p.clientId)
   const numero = prochainNumero(db, 'AV')
   const id = executer(

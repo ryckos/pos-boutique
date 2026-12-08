@@ -23,6 +23,7 @@ import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { ErreurMetier } from '../../core/erreurs'
 import { journaliser } from '../../core/audit'
+import { plafonnerPrix, plafonnerQuantite } from '../../core/bornes'
 import { stockProduit } from '../../core/mouvements'
 
 const UNITES: UniteBase[] = ['piece', 'kg', 'g', 'litre', 'ml', 'paquet']
@@ -39,7 +40,7 @@ function exigerPrix(prix: number, quoi: string): number {
   if (!Number.isInteger(prix) || prix < 0) {
     throw new ErreurMetier(`Prix de « ${quoi} » : saisissez un montant en francs, sans virgule`)
   }
-  return prix
+  return plafonnerPrix(prix, `Prix de « ${quoi} »`)
 }
 
 function exigerCodes<T extends SaisieUnite>(c: T, quoi: string): T {
@@ -63,6 +64,7 @@ function exigerSaisie(s: SaisieProduit): SaisieProduit {
   if (!Number.isFinite(s.seuilAlerte) || s.seuilAlerte < 0) {
     throw new ErreurMetier('Le seuil d’alerte est un nombre positif ou zéro')
   }
+  plafonnerQuantite(s.seuilAlerte, 'Seuil d’alerte')
   const conditionnements = s.conditionnements.map((c) => {
     const n = texte(c.nom)
     if (!n) throw new ErreurMetier('Chaque conditionnement doit avoir un nom (ex. « Pack de 6 »)')
@@ -72,6 +74,7 @@ function exigerSaisie(s: SaisieProduit): SaisieProduit {
     if (!Number.isFinite(c.quantiteBase) || c.quantiteBase <= 0) {
       throw new ErreurMetier(`« ${n} » doit contenir une quantité supérieure à zéro`)
     }
+    plafonnerQuantite(c.quantiteBase, `Quantité de « ${n} »`)
     return exigerCodes({ ...c, nom: n }, n)
   })
   return { ...s, nom, uniteVente: exigerCodes(s.uniteVente, NOM_UNITE), conditionnements }

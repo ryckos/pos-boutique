@@ -34,6 +34,7 @@ import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { journaliser } from '../../core/audit'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerMontant } from '../../core/bornes'
 import { prochainNumero } from '../../core/numerotation'
 import { annulerMouvementCaisse, enregistrerMouvementCaisse } from '../caisse/service-mouvements'
 import { sessionOuverte } from '../caisse/service-session'
@@ -65,6 +66,7 @@ export function encaisserCreance(db: Db, u: UtilisateurConnecte, r: RequeteEncai
   if (!Number.isInteger(r.montant) || r.montant <= 0) {
     throw new ErreurMetier('Montant invalide : saisissez un montant en francs, sans virgule.')
   }
+  plafonnerMontant(r.montant, 'Montant encaissé')
   if (!MODES.includes(r.mode)) throw new ErreurMetier('Choisissez espèces, TMoney ou Flooz.')
   const reference = r.reference?.trim() || null
   if (r.mode !== 'especes' && !reference) {

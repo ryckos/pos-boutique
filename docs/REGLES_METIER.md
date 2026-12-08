@@ -89,6 +89,30 @@ chaque valeur sont écrites en français (montants en F, rôles, noms des person
 identifiants) ; jamais de code ni de JSON à l'écran. **Toute nouvelle action journalisée doit
 recevoir son libellé dans `src/shared/audit.ts`** (sinon elle s'affiche avec ses mots bruts) ; un test (`tests/audit.test.ts`) relit toutes les actions du code et échoue s'il en manque une.
 
+### 1.5 Valeurs plausibles (B-C1, validé par Dev B le 2026-12-08)
+Constat chez la cliente : la douchette a rempli un champ de prix avec un code-barres
+(3 438 931 000 597 F ; ou « 2000 » tapé puis un EAN scanné : 20 006 925 135 044 916 F). Au-delà de
+2^53, la valeur ne se relit plus et toute la liste des produits tombait (« Erreur interne »).
+- **Plafonds** (`src/shared/bornes.ts`), contrôlés par **chaque service** qui enregistre la valeur
+  (catalogue, import, stock initial, commandes, réceptions, sorties, inventaires, dépenses,
+  règlements et avoirs fournisseur, caisse, clients, promotions) :
+  - **prix** d'un article (prix de vente d'un conditionnement, prix ou coût d'achat, valeur d'une
+    promotion) : au plus **10 000 000 F** ;
+  - **montant** d'une opération (dépense, règlement, encaissement, paiement, fond et comptage de
+    caisse, remise accordée, plafond de crédit, avoir) : au plus **100 000 000 F** ;
+  - **quantité** (quantité d'un conditionnement, quantité saisie ou comptée, seuil d'alerte) : au plus
+    **1 000 000**.
+  Au-delà : refus avec un message qui dit quoi faire (« … dépasse 10 000 000 F ; si la douchette a
+  rempli ce champ, effacez-le et saisissez la valeur au clavier »). Un code-barres (8 à 14 chiffres)
+  dépasse toujours ces plafonds.
+- **Écran** : dans un champ de nombre (hors champs faits pour la douchette), une rafale de touches
+  (4 touches de suite à moins de 35 ms) est refusée : le champ retrouve sa valeur d'avant, le reste
+  de la lecture (Entrée comprise) est ignoré, un message s'affiche (UI_UX § 4.3).
+- **Lecture** : une valeur hors limites déjà en base ne fait plus tomber une liste ; elle est relue
+  approchée, affichée telle quelle pour être corrigée, et notée dans `journal.log` (DEPLOIEMENT § 7.4).
+- Réparation à la main de la base de la cliente le 2026-11-28 (prix des conditionnements 200 et 205,
+  par `UPDATE` direct) : **absente du journal d'audit**, notée ici et dans `ETAT_AVANCEMENT.md`.
+
 ---
 
 ## 2. Produits, conditionnements et codes-barres

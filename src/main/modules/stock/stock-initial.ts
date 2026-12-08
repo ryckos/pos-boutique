@@ -15,6 +15,7 @@ import type {
 import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerPrix, plafonnerQuantite } from '../../core/bornes'
 import { journaliser } from '../../core/audit'
 import { contrePasser, enregistrerMouvement, stockProduit } from '../../core/mouvements'
 
@@ -132,6 +133,7 @@ export function enregistrerStockInitial(
   if (!Number.isInteger(s.coutUnitaire) || s.coutUnitaire <= 0) {
     throw new ErreurMetier('Coût d’achat par unité : un montant en francs, sans virgule, supérieur à zéro')
   }
+  plafonnerPrix(s.coutUnitaire, 'Coût d’achat par unité')
   return avecTransaction(db, () => {
     const p = lireProduit(db, s.produitId)
     const etat = etatDe(p)
@@ -152,6 +154,7 @@ export function enregistrerStockInitial(
       if (!Number.isFinite(nombre) || nombre < 0) {
         throw new ErreurMetier('Chaque quantité comptée est un nombre positif ou zéro')
       }
+      plafonnerQuantite(nombre, 'Quantité comptée')
       if (nombre === 0) continue
       if (vus.has(conditionnementId)) throw new ErreurMetier('Un conditionnement est compté deux fois')
       vus.add(conditionnementId)
