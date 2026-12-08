@@ -16,6 +16,7 @@ import { formaterFCFA } from '@shared/format'
 import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerMontant } from '../../core/bornes'
 import { journaliser } from '../../core/audit'
 import { avoirsFournisseur, avoirsRecus } from './avoirs'
 
@@ -81,6 +82,7 @@ export function enregistrerReglement(db: Db, utilisateurId: number, s: SaisieReg
   if (!Number.isInteger(s.montant) || s.montant <= 0) {
     throw new ErreurMetier('Le montant est un nombre de francs, sans virgule, supérieur à zéro')
   }
+  plafonnerMontant(s.montant, 'Montant du règlement')
   if (!MODES.includes(s.mode)) throw new ErreurMetier('Choisissez le mode de paiement')
 
   return avecTransaction(db, () => {

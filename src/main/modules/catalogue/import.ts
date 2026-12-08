@@ -12,6 +12,7 @@ import { normaliserRecherche } from '@shared/texte'
 import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerPrix, plafonnerQuantite } from '../../core/bornes'
 import { journaliser } from '../../core/audit'
 import { lireParametres } from '../parametres/service'
 import { creerCategorie } from './categories'
@@ -155,7 +156,7 @@ function montant(c: Cellule | undefined, quoi: string): number | null {
   if (!Number.isFinite(n) || n < 0 || !Number.isInteger(n)) {
     throw new ErreurMetier(`${quoi} : un montant en francs, sans virgule`)
   }
-  return n
+  return plafonnerPrix(n, quoi)
 }
 
 /** 18 ou 0. Une case au format pourcentage d'Excel contient 0,18 pour « 18 % ». */
@@ -171,7 +172,7 @@ function seuil(c: Cellule | undefined): number {
   if (c === null || c === undefined) return 0
   const n = typeof c === 'number' ? c : typeof c === 'string' ? Number(sansEspaces(c).replace(',', '.')) : NaN
   if (!Number.isFinite(n) || n < 0) throw new ErreurMetier("Seuil d'alerte : un nombre positif ou zéro")
-  return n
+  return plafonnerQuantite(n, "Seuil d'alerte")
 }
 
 /**

@@ -19,6 +19,7 @@ import type { Db } from '../../db/connexion'
 import { avecTransaction, toutes, une } from '../../db/requetes'
 import { contrePasser, enregistrerMouvement, stockProduit } from '../../core/mouvements'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerMontant } from '../../core/bornes'
 import { journaliser } from '../../core/audit'
 import { annulerRetour, creerRetour } from '../fournisseurs/avoirs'
 import { lireDate } from './historique'
@@ -173,6 +174,7 @@ export function enregistrerSortie(
       if (!Number.isInteger(montantAttendu) || montantAttendu <= 0) {
         throw new ErreurMetier('L’avoir attendu est un nombre de francs, sans virgule, supérieur à zéro')
       }
+      plafonnerMontant(montantAttendu, 'Avoir attendu')
       retourId = creerRetour(db, {
         fournisseurId: s.retour.fournisseurId,
         produitId: s.produitId,

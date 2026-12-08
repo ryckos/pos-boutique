@@ -30,6 +30,7 @@ import { UNITES_FRACTIONNAIRES } from '@shared/achats'
 import type { Db } from '../../db/connexion'
 import { avecTransaction, executer, toutes, une } from '../../db/requetes'
 import { ErreurMetier } from '../../core/erreurs'
+import { plafonnerQuantite } from '../../core/bornes'
 import { journaliser } from '../../core/audit'
 import { enregistrerMouvement, stockProduit } from '../../core/mouvements'
 import { prochainNumero } from '../../core/numerotation'
@@ -306,6 +307,7 @@ export function compterProduit(db: Db, s: SaisieComptage): LigneInventaire {
       if (!fractionnaire && !Number.isInteger(nombre)) {
         throw new ErreurMetier('Chaque quantité comptée est un nombre entier')
       }
+      plafonnerQuantite(nombre, 'Quantité comptée')
       if (vus.has(conditionnementId)) throw new ErreurMetier('Un conditionnement est compté deux fois')
       vus.add(conditionnementId)
       const c = une<{ nom: string; quantiteBase: number }>(
