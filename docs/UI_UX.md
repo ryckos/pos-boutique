@@ -177,6 +177,19 @@ Classes existantes :
 - Nouvel écran, nouvelle icône : **ajouter son entrée à la légende de la page**.
 - La caisse n'en a pas : ses boutons portent leur texte (§ 4.1).
 
+### 4.3 Douchette dans un champ de nombre (B-C1, 2026-12-08)
+
+- Tout champ de nombre (`type="number"`, `inputMode` `numeric` ou `decimal`) qui ne porte pas
+  `data-scan` refuse une lecture de douchette : dès 4 touches à moins de 35 ms d'intervalle, le
+  champ reprend sa valeur d'avant, la suite et l'Entrée sont ignorées (le formulaire n'est pas
+  validé), une bulle dit : « Ce champ attend un montant ou une quantité, pas un code-barres :
+  saisissez la valeur au clavier. » Elle disparaît dès la frappe suivante ou en quittant le champ.
+- Installé une fois pour toute l'interface (`lib/rafale.ts`, appelé dans `main.tsx`) : **rien à
+  faire écran par écran**. La frappe au clavier, au clavier tactile et une touche maintenue ne sont
+  pas touchées.
+- Un champ fait pour la douchette (code-barres, ajout d'un article) porte `data-scan` : il n'est pas
+  concerné.
+
 ## 5. Écrans validés
 
 ### 5.1 Connexion (fait — deux gestes depuis D-17)
